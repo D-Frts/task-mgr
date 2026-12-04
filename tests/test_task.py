@@ -1,0 +1,84 @@
+import pytest
+from pydantic import ValidationError
+from sqlalchemy import StaticPool, create_engine
+from sqlalchemy.orm import sessionmaker, Session
+from task_mgr.database import Base
+from task_mgr.schemas import TaskCreate
+from task_mgr.service import create_task, delete_task, get_task, get_task_by_title, list_tasks, update_task
+
+@pytest.fixture() # @pytest.fixture decorator para indicar que esta função é um fixture do pytest
+def db_session() -> Session: 
+    # Configuração do banco de dados em memória para testes
+    engine = create_engine("sqlite:///:memory:", 
+                           connect_args={"check_same_thread": False}, 
+                           poolclass=StaticPool) # Engine de banco de dados SQLite em memória para testes
+    Base.metadata.create_all(bind=engine) # Cria todas as tabelas do banco de dados definidas no modelo Base
+    TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False) # Cria uma fábrica de sessões de banco de dados usando a conexão criada
+    session = TestingSessionLocal() # Cria uma sessão de banco de dados usando a fábrica de sessões criada
+
+    try:
+        yield session # Fornece a sessão de banco de dados para os testes
+    finally:
+        session.close() # Fecha a sessão de banco de dados
+        Base.metadata.drop_all(bind=engine) # Remove todas as tabelas do banco de dados após os testes
+      
+def test_create_task(db_session: Session):
+    payload = TaskCreate(title="Test Task  ", 
+                           description="This is a test task", 
+                           priority="high") # Cria um payload de teste para criar uma nova tarefa
+    task = create_task(db_session, payload) # Cria uma nova tarefa usando a função create_task e o payload fornecido
+    assert task.id is not None # Verifica se a tarefa criada possui um ID (ou seja, foi salva no banco de dados)
+    assert task.title == "Test Task" # Verifica se o título da tarefa criada é igual ao título fornecido no payload
+    assert task.description == "This is a test task" # Verifica se a descrição da tarefa criada é igual à descrição fornecida no payload
+    assert task.priority == "high" # Verifica se a prioridade da tarefa criada é igual à prioridade fornecida no payload
+    assert task.completed is False # Verifica se a tarefa criada não está marcada como concluída (completed) por padrão
+    
+def test_list_tasks(db_session: Session):
+    payload1 = TaskCreate(title="Task 1", description="First task", priority="low") # Cria um payload de teste para a primeira tarefa
+    payload2 = TaskCreate(title="Task 2", description="Second task", priority="medium") # Cria um payload de teste para a segunda tarefa
+    create_task(db_session, payload1) # Cria a primeira tarefa usando a função create_task e o payload fornecido
+    create_task(db_session, payload2) # Cria a segunda tarefa usando a função create_task e o payload fornecido
+    tasks = list_tasks(db_session) # Lista todas as tarefas usando a função list_tasks
+    assert len(tasks) == 2 # Verifica se o número de tarefas retornadas é igual a 2 (ou seja, ambas as tarefas foram criadas com sucesso)
+    
+def test_get_task(db_session: Session):
+    payload = TaskCreate(title="Test Task", description="This is a test task", priority="high")
+    task = create_task(db_session, payload)
+    retrieved_task = get_task(db_session, task.id)
+    assert retrieved_task is not None
+    assert retrieved_task.id == task.id
+    assert retrieved_task.title == task.title
+
+def test_create_task_invalid_title():
+  with pytest.raises(ValidationError):
+         TaskCreate(title="A", description="Test task", priority="high") # Cria um payload de teste com título inválido
+
+def test_get_task_by_title(db_session: Session):
+    payload = TaskCreate(title="Unique Task  ", description="This is a unique task", priority="medium")
+    create_task(db_session, payload)
+    retrieved_task = get_task_by_title(db_session, "Unique Task")
+    assert retrieved_task is not None
+    assert retrieved_task.title == "Unique Task"
+    
+def test_update_task(db_session: Session):
+    payload = TaskCreate(title="Old Task", description="This is an old task", priority="low")
+    task = create_task(db_session, payload)
+    
+    update_payload = TaskCreate(title="Updated Task", description="This is an updated task", priority="high")
+    updated_task = update_task(db_session, task.id, update_payload)
+    
+    assert updated_task is not None
+    assert updated_task.title == "Updated Task"
+    assert updated_task.description == "This is an updated task"
+    assert updated_task.priority == "high"
+    
+def test_delete_task(db_session: Session):
+    payload = TaskCreate(title="Task to Delete", description="This task will be deleted", priority="medium")
+    task = create_task(db_session, payload)
+    
+    delete_result = delete_task(db_session, task.id)
+    assert delete_result is True
+    
+    deleted_task = get_task(db_session, task.id)
+    assert deleted_task is None
+
