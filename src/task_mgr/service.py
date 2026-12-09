@@ -5,7 +5,8 @@ from .schemas import TaskCreate, TaskResponse, TaskUpdate
 
 def create_task(db: Session, payload: TaskCreate) -> TaskResponse:
     new_task = Task(
-        title=payload.title.strip(),
+        # title=payload.title.strip(), # ignorar essa linha, pois o validador de campo já faz o strip do título em schemas.py
+        title=payload.title,
         description=payload.description,
         completed=payload.completed,
         priority=payload.priority
