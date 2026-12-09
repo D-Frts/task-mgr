@@ -3,7 +3,7 @@ from pydantic import ValidationError
 from sqlalchemy import StaticPool, create_engine
 from sqlalchemy.orm import sessionmaker, Session
 from task_mgr.database import Base
-from task_mgr.schemas import TaskCreate
+from task_mgr.schemas import TaskCreate, TaskUpdate
 from task_mgr.service import create_task, delete_task, get_task, get_task_by_title, list_tasks, update_task
 
 @pytest.fixture() # @pytest.fixture decorator para indicar que esta função é um fixture do pytest
@@ -64,12 +64,15 @@ def test_update_task(db_session: Session):
     payload = TaskCreate(title="Old Task", description="This is an old task", priority="low")
     task = create_task(db_session, payload)
     
-    update_payload = TaskCreate(title="Updated Task", description="This is an updated task", priority="high")
+    update_payload = TaskUpdate(title="Updated Task Title")
     updated_task = update_task(db_session, task.id, update_payload)
     
     assert updated_task is not None
-    assert updated_task.title == "Updated Task"
-    assert updated_task.description == "This is an updated task"
+    assert updated_task.title == "Updated Task Title"
+    assert updated_task.description == "This is an old task"
+    assert updated_task.priority == "low"
+    
+    updated_task = update_task(db_session, task.id, TaskUpdate(priority="high"))
     assert updated_task.priority == "high"
     
 def test_delete_task(db_session: Session):
