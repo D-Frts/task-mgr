@@ -1,26 +1,9 @@
-import pytest
 from pydantic import ValidationError
-from sqlalchemy import StaticPool, create_engine
-from sqlalchemy.orm import sessionmaker, Session
-from task_mgr.database import Base
+import pytest
+from sqlalchemy.orm import Session
 from task_mgr.schemas import TaskCreate, TaskUpdate
 from task_mgr.service import create_task, delete_task, get_task, get_task_by_title, list_tasks, update_task
 
-@pytest.fixture() # @pytest.fixture decorator para indicar que esta função é um fixture do pytest
-def db_session() -> Session: 
-    # Configuração do banco de dados em memória para testes
-    engine = create_engine("sqlite:///:memory:", 
-                           connect_args={"check_same_thread": False}, 
-                           poolclass=StaticPool) # Engine de banco de dados SQLite em memória para testes
-    Base.metadata.create_all(bind=engine) # Cria todas as tabelas do banco de dados definidas no modelo Base
-    TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False) # Cria uma fábrica de sessões de banco de dados usando a conexão criada
-    session = TestingSessionLocal() # Cria uma sessão de banco de dados usando a fábrica de sessões criada
-
-    try:
-        yield session # Fornece a sessão de banco de dados para os testes
-    finally:
-        session.close() # Fecha a sessão de banco de dados
-        Base.metadata.drop_all(bind=engine) # Remove todas as tabelas do banco de dados após os testes
       
 def test_create_task(db_session: Session):
     payload = TaskCreate(title="Test Task  ", 
@@ -65,10 +48,9 @@ def test_get_task_by_wrong_title(db_session: Session):
     assert retrieved_task is None # Verifica se a tarefa recuperada é None (ou seja, não foi encontrada)
     
 def test_create_task_invalid_title():
-    with pytest.raises(ValidationError):
-        TaskCreate(title="A", description="Test task", priority="high") # Cria um payload de teste com título inválido
-    
-    
+    with pytest.raises(ValidationError) as exc_info:
+        TaskCreate(title="  ", description="This is a test task", priority="high") # Tenta criar uma tarefa com um título inválido (apenas espaços em branco)
+
 def test_get_task_by_title(db_session: Session):
     payload = TaskCreate(title="Unique Task  ", description="This is a unique task", priority="medium")
     create_task(db_session, payload)
