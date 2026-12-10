@@ -10,3 +10,4 @@ class Task(Base):
     description: Mapped[str] = mapped_column(String(255), nullable=True)
     priority: Mapped[str] = mapped_column(String(20), default="medium")
     completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    # notes: Mapped[str] = mapped_column(String(255), default=None, nullable=True) # teste com alembic
