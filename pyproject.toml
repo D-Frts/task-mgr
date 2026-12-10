@@ -1,7 +1,7 @@
 [project]
 name = "task-mgr"
 version = "0.1.0"
-description = "Add your description here"
+description = "Simple task manager app for learning pyhton backend tecnologies purpose"
 readme = "README.md"
 authors = [
     { name = "Danilo Freitas", email = "danilofreitas933@gmail.com" }
