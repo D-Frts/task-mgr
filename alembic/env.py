@@ -5,6 +5,8 @@ from sqlalchemy import pool
 
 from alembic import context
 
+from task_mgr.database import engine, Base # Importando o engine e a Base do SQLAlchemy do módulo database.py
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -43,7 +45,8 @@ def run_migrations_offline() -> None:
     """
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
-        url=url,
+        #url=url,
+        url=engine.url, # Usando a URL do engine do SQLAlchemy
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -60,19 +63,22 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
+    # connectable = engine_from_config(
+    #     config.get_section(config.config_ini_section, {}),
+    #     prefix="sqlalchemy.",
+    #     poolclass=pool.NullPool,
+    # )
 
-    with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
-
+    # with connectable.connect() as connection:
+    #     context.configure(
+    #         connection=connection, target_metadata=target_metadata
+    #     )
+    
+    # Usando o engine do SQLAlchemy importado do módulo database.py
+    with engine.connect() as connection: 
+        context.configure(connection=connection, target_metadata=target_metadata)            
         with context.begin_transaction():
-            context.run_migrations()
+             context.run_migrations()
 
 
 if context.is_offline_mode():
