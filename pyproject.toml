@@ -22,6 +22,21 @@ dependencies = [
 [tool.fastapi]
 entrypoint = "task_mgr.api:app"
 
+[tool.ruff]
+target-version = "py312"
+line-length = 300
+
+[tool.ruff.lint]
+select  = ["E", "F", "I", "UP", "B"]
+
+# Configura o ruff para tratar Depends como chamada segura
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.params.Depends"]
+
+# Ignora E402 especificamente em alembic/env.py
+[tool.ruff.lint.per-file-ignores]
+"alembic/env.py" = ["E402"]
+
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]
 build-backend = "uv_build"
@@ -30,4 +45,5 @@ build-backend = "uv_build"
 dev = [
     "httpx2>=2.18.1",
     "pytest>=9.2.0",
+    "ruff>=0.17.6",
 ]

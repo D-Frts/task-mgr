@@ -1,11 +1,8 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 from alembic import context
-
-from task_mgr.database import engine, Base # Importando o engine e a Base do SQLAlchemy do módulo database.py
+from task_mgr import models
+from task_mgr.database import engine  # Importando o engine e a Base do SQLAlchemy do módulo database.py
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -20,8 +17,8 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-#target_metadata = None
-from task_mgr import models
+# target_metadata = None
+
 
 target_metadata = models.Base.metadata
 
@@ -43,10 +40,10 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = config.get_main_option("sqlalchemy.url")
+    config.get_main_option("sqlalchemy.url")
     context.configure(
-        #url=url,
-        url=engine.url, # Usando a URL do engine do SQLAlchemy
+        # url=url,
+        url=engine.url,  # Usando a URL do engine do SQLAlchemy
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -73,12 +70,12 @@ def run_migrations_online() -> None:
     #     context.configure(
     #         connection=connection, target_metadata=target_metadata
     #     )
-    
+
     # Usando o engine do SQLAlchemy importado do módulo database.py
-    with engine.connect() as connection: 
-        context.configure(connection=connection, target_metadata=target_metadata)            
+    with engine.connect() as connection:
+        context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
-             context.run_migrations()
+            context.run_migrations()
 
 
 if context.is_offline_mode():

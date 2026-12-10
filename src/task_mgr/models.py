@@ -1,6 +1,8 @@
 from sqlalchemy import Boolean, String
 from sqlalchemy.orm import Mapped, mapped_column
+
 from .database import Base
+
 
 class Task(Base):
     __tablename__ = "tasks"
